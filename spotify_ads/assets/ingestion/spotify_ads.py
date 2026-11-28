@@ -94,7 +94,10 @@ def get_start_and_end_of_month(input_date):
     start_of_month = input_datetime.replace(day=1)
 
     # Calculate the last day of the current month
-    next_month = start_of_month.replace(month=start_of_month.month + 1)
+    if start_of_month.month == 12:
+        next_month = start_of_month.replace(year=start_of_month.year + 1, month=1)
+    else:
+        next_month = start_of_month.replace(month=start_of_month.month + 1)
     end_of_month = next_month - timedelta(days=1)
 
     # Format the results as strings in ISO 8601 format
@@ -212,13 +215,16 @@ def ad_sets(context: AssetExecutionContext, accounts: pd.DataFrame) -> pd.DataFr
         records_pulled = offset
         while total_records > records_pulled:
         # paginate through the results
-            ads_endpoint = f"https://api-partner.spotify.com/ads/v2/ad_accounts/{account_id}/ads?offset={offset}"
+            ads_endpoint = f"https://api-partner.spotify.com/ads/v2/ad_accounts/{account_id}/ad_sets?offset={records_pulled}"
             response = requests.get(ads_endpoint, headers=headers)
             print(response.status_code)
-            records_pulled = records_pulled + response.json()["paging"]["page_size"]
+            page_size = response.json()["paging"]["page_size"]
+            if page_size <= 0:
+                break
+            records_pulled = records_pulled + page_size
 
             ads_df = pd.concat([ads_df, pd.json_normalize(response.json()["ad_sets"])], ignore_index=True)
-            ads_df['account_id'] = account_id
+        ads_df['account_id'] = account_id
         results_df = pd.concat([results_df, ads_df], ignore_index=True)
         print('Length of Dataframe', len(ads_df))
         print('Total Records(API):', total_records)
@@ -257,10 +263,13 @@ def ads(context: AssetExecutionContext, accounts: pd.DataFrame) -> pd.DataFrame:
         records_pulled = offset
         while total_records > records_pulled:
         # paginate through the results
-            ads_endpoint = f"https://api-partner.spotify.com/ads/v2/ad_accounts/{account_id}/ads?offset={offset}"
+            ads_endpoint = f"https://api-partner.spotify.com/ads/v2/ad_accounts/{account_id}/ads?offset={records_pulled}"
             response = requests.get(ads_endpoint, headers=headers)
             print(response.status_code)
-            records_pulled = records_pulled + response.json()["paging"]["page_size"]
+            page_size = response.json()["paging"]["page_size"]
+            if page_size <= 0:
+                break
+            records_pulled = records_pulled + page_size
 
             ads_df = pd.concat([ads_df, pd.json_normalize(response.json()["ads"])], ignore_index=True)
         

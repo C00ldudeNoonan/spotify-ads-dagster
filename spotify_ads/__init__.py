@@ -7,6 +7,7 @@ from dagster import (
 )
 from dagster_gcp_pandas import BigQueryPandasIOManager
 from dagster_gcp import BigQueryResource
+from . import assets
 from .assets import dbt_manifest_path, DBT_PROJECT_DIR
 from dagster_dbt import DbtCliResource
 from .schedules import daily_refresh
